@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+COMMAND=${1:-help}
+shift || true
+
+run_setup() {
+    if [[ ! -x "$ROOT/runtime/setup.sh" ]]; then
+        echo "Plane is not prepared. Run: ./bin/plane-jp install" >&2
+        exit 1
+    fi
+    (cd "$ROOT/runtime" && ./setup.sh "$@")
+}
+
+case "$COMMAND" in
+    install)
+        "$ROOT/scripts/prepare.sh"
+        "$ROOT/scripts/configure.sh" "${1:-$ROOT/.env}"
+        "$ROOT/scripts/verify.sh"
+        echo
+        echo "Installation files are ready. Start Plane with:"
+        echo "  ./bin/plane-jp start"
+        ;;
+    configure)
+        "$ROOT/scripts/configure.sh" "${1:-$ROOT/.env}"
+        ;;
+    verify)
+        "$ROOT/scripts/verify.sh" "$@"
+        ;;
+    start|stop|restart|backup)
+        run_setup "$COMMAND" "$@"
+        ;;
+    logs)
+        run_setup logs "$@"
+        ;;
+    upgrade)
+        "$ROOT/scripts/check_release.sh"
+        run_setup upgrade
+        "$ROOT/scripts/configure.sh" "${1:-$ROOT/.env}"
+        "$ROOT/scripts/verify.sh"
+        ;;
+    help|-h|--help)
+        cat <<'EOF'
+Plane JP Deployment Kit
+
+Usage: ./bin/plane-jp COMMAND
+
+  install      Download and verify Plane, then apply Japanese deployment config
+  configure    Reapply .env settings without changing existing generated secrets
+  start        Start Plane
+  stop         Stop Plane
+  restart      Restart Plane
+  logs [name]  View all logs or one service log
+  backup       Back up PostgreSQL, MinIO, RabbitMQ, and Valkey data
+  upgrade      Run the official upgrade, then reapply and validate config
+  verify       Validate Compose and config; add --running to check the public URL
+EOF
+        ;;
+    *)
+        echo "Unknown command: $COMMAND" >&2
+        "$0" help >&2
+        exit 2
+        ;;
+esac
