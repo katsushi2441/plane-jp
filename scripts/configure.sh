@@ -25,8 +25,8 @@ set +a
 : "${PLANE_HTTP_PORT:?PLANE_HTTP_PORT is required}"
 : "${PLANE_HTTPS_PORT:?PLANE_HTTPS_PORT is required}"
 
-if [[ "$PLANE_DOMAIN" == *://* || "$PLANE_DOMAIN" == */* ]]; then
-    echo "PLANE_DOMAIN must be a hostname without scheme or path." >&2
+if [[ "$PLANE_DOMAIN" == *://* || "$PLANE_DOMAIN" == */* || "$PLANE_DOMAIN" == *:* ]]; then
+    echo "PLANE_DOMAIN must be a hostname without scheme, port or path. Set the port with PLANE_HTTP_PORT or PLANE_HTTPS_PORT." >&2
     exit 1
 fi
 if [[ "$PLANE_SCHEME" != "http" && "$PLANE_SCHEME" != "https" ]]; then
