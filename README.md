@@ -10,12 +10,20 @@ Plane本体には日本語UIが収録されています。本リポジトリは�
 
 ## このキットが行うこと
 
-- Plane公式リリース`v1.4.1`のCompose、環境テンプレート、管理スクリプトを取得
+- Plane公式リリース`v1.5.3`のCompose、環境テンプレート、管理スクリプトを取得
 - GitHub Releaseに記録されたSHA-256で3ファイルを検証
 - PostgreSQL、RabbitMQ、MinIO、Django、Live Serverの秘密値を自動生成
 - 独自ドメイン、HTTPS、CORS、公開ポートを一括設定
 - Docker Compose設定と危険な初期値が残っていないことを自動検査
-- 公式の開始、停止、ログ、バックアップ、更新操作を共通CLIから実行
+- 開始、停止、ログの確認を共通CLIから実行
+- 動かしたままのバックアップ（`pg_dump`・添付ファイル・`plane.env`）と、そこからの復元
+- 新しい版への更新（バックアップ、設定の引き継ぎ、増えた設定の追加、起動まで）
+- プロジェクトの状態の名前を日本語にし、時刻を日本時間にする（`tools/ja_project.py`）
+
+2026年12月27日に、v1.5.3の新規導入、v1.4.1からの更新、別の環境への復元を実際に動かして
+確かめました（httpでの確認です。Let's EncryptによるHTTPSは確かめていません）。
+以前のv1.4.1版のキットは、公式のComposeが指す`minio/minio`のイメージを取得できなくなり、
+新しく導入できません。v1.5.3版を使ってください。
 
 ## 必要な環境
 
@@ -47,16 +55,23 @@ cp .env.example .env
 `Settings`、`Preferences`、`Language and time`で言語を`日本語`、
 タイムゾーンを`Asia/Tokyo`へ変更します。
 
+公開する前に、次の3つを済ませます。理由は[日本語導入手順](docs/INSTALL_JA.md)にあります。
+
+1. `/god-mode/`の`Authentication`で、招待のない人の登録を止める（初期値は誰でも登録できます）
+2. `/god-mode/`の`Email`で、送信用のメールサーバーを設定する
+3. サイクルを作る前に、プロジェクトの時刻を日本時間にする（`tools/ja_project.py`）
+
 ## 日常運用
 
 ```bash
 ./bin/plane-jp logs
 ./bin/plane-jp backup
+./bin/plane-jp restore runtime/plane-app/backup/<日時>
 ./bin/plane-jp restart
-./bin/plane-jp upgrade
+git pull && ./bin/plane-jp upgrade
 ```
 
-アップグレード前には必ず`backup`を実行し、バックアップを別サーバーにも保管します。
+`upgrade`は最初にバックアップを取ります。バックアップは別のサーバーにも保管します。
 
 詳しい手順は[日本語導入手順](docs/INSTALL_JA.md)と
 [運用手順](docs/OPERATIONS_JA.md)を参照してください。

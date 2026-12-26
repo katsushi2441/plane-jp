@@ -24,22 +24,43 @@ docker compose \
 ./bin/plane-jp backup
 ```
 
-公式スクリプトがPostgreSQL、MinIO、RabbitMQ、Valkeyのデータを
-`runtime/plane-app/backup/`へ保存します。バックアップ完了後、暗号化してVPS外へ
-複製してください。同じVPS内だけでは、ディスク障害時に本体と同時に失われます。
+Planeを動かしたまま、次の4つを`runtime/plane-app/backup/<日時>/`へ保存します。
+
+- `database.dump`: データベース（`pg_dump`）
+- `uploads.tar.gz`: 添付ファイルと画像
+- `plane.env`: 設定と秘密値
+- `VERSION`: Planeの版
+
+`plane.env`の`SECRET_KEY`は、画面で入れたメールのパスワードなどの暗号化に使われています。
+データベースだけ残っていても、この鍵がなければ読み戻せません。バックアップには秘密値が入るので、
+暗号化してからVPSの外へ複製してください。古いバックアップは自動では消えません。
+
+## 復元
+
+```bash
+./bin/plane-jp restore runtime/plane-app/backup/<日時>
+```
+
+今のデータを消して、バックアップの中身に置き換えます。確認のため`RESTORE`と入力します。
+別のサーバーへ移すときは、そのサーバーで`install`を済ませ、バックアップのフォルダを写してから
+同じコマンドを実行します。URLは移した先の`.env`のものが使われます。
+復元できることを、別の環境で定期的に確かめてください。
 
 ## 更新
 
 ```bash
-./bin/plane-jp backup
+git pull
 ./bin/plane-jp upgrade
 ./bin/plane-jp verify --running
 ```
 
-本番更新前にPlane公式のRelease Notesを読み、検証環境で同じバックアップを復元して
-確認します。導入キットが未確認の最新版を検出した場合、`upgrade`は安全のため停止します。
-先に`plane-jp`を更新し、対応するComposeと環境変数の変更が確認済みになってから
-再実行してください。更新直後は`migrator`、`api`、`worker`の順にログを確認します。
+`git pull`で、このキットが確かめた新しい版に対応します。`upgrade`は、バックアップ、停止、
+公式ファイルの取得と照合、設定の引き継ぎ、増えた設定の追加、起動を順に行います。
+作業のあいだPlaneは止まります。当社ではv1.4.1からv1.5.3まで、イメージの取得を含めて
+約2分15秒でした。
+
+本番の前にPlane公式のRelease Notesを読み、検証環境に同じバックアップを復元して試します。
+前の版へは戻せません。戻すときは、前の版のキットで導入し直し、更新前のバックアップを復元します。
 
 ## 障害時の確認順序
 
@@ -62,5 +83,6 @@ docker system df
 
 - `.env`と`runtime/plane-app/plane.env`をGitへ追加しない
 - ログや問い合わせへ`plane.env`全体を貼らない
+- `/god-mode/`で、招待のない人の登録がオフのままかを確かめる
 - 退職者のアカウントを無効化し、管理者権限を定期的に棚卸しする
 - 外部公開するWebhookは許可先を限定する

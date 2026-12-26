@@ -3,3 +3,4 @@
 runtime/
 *.bak
 *.log
+outputs/

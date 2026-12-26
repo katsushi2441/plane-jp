@@ -28,17 +28,20 @@ case "$COMMAND" in
     verify)
         "$ROOT/scripts/verify.sh" "$@"
         ;;
-    start|stop|restart|backup)
+    start|stop|restart)
         run_setup "$COMMAND" "$@"
+        ;;
+    backup)
+        "$ROOT/scripts/backup.sh"
+        ;;
+    restore)
+        "$ROOT/scripts/restore.sh" "$@"
         ;;
     logs)
         run_setup logs "$@"
         ;;
     upgrade)
-        "$ROOT/scripts/check_release.sh"
-        run_setup upgrade
-        "$ROOT/scripts/configure.sh" "${1:-$ROOT/.env}"
-        "$ROOT/scripts/verify.sh"
+        "$ROOT/scripts/upgrade.sh" "${1:-$ROOT/.env}"
         ;;
     help|-h|--help)
         cat <<'EOF'
@@ -52,8 +55,9 @@ Usage: ./bin/plane-jp COMMAND
   stop         Stop Plane
   restart      Restart Plane
   logs [name]  View all logs or one service log
-  backup       Back up PostgreSQL, MinIO, RabbitMQ, and Valkey data
-  upgrade      Run the official upgrade, then reapply and validate config
+  backup       Back up the database, attachments, and plane.env
+  restore DIR  Restore a backup folder (replaces the current data)
+  upgrade      Back up, then move to the Plane version supported by this kit
   verify       Validate Compose and config; add --running to check the public URL
 EOF
         ;;

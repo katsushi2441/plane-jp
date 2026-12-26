@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# Runs in a temporary copy, so an installed runtime/ (plane.env, backups) is never touched.
+SOURCE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=$(mktemp -d)
 TEST_CONFIG="$ROOT/.env.test"
-
-cleanup() {
-    rm -f "$TEST_CONFIG"
-    rm -rf "$ROOT/runtime"
-}
-trap cleanup EXIT
+trap 'rm -rf "$ROOT"' EXIT
+cp -a "$SOURCE"/{bin,scripts,.env.example,UPSTREAM_VERSION} "$ROOT/"
 
 cp "$ROOT/.env.example" "$TEST_CONFIG"
 sed -i \

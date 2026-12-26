@@ -59,6 +59,17 @@ for line in lines:
         key, value = line.split("=", 1)
         values[key] = value
 
+# Variables added by newer Plane releases are appended with their upstream defaults.
+template = path.with_name("variables.env")
+if template.is_file():
+    for line in template.read_text(encoding="utf-8").splitlines():
+        if line and not line.lstrip().startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            if key not in values:
+                values[key] = value
+                lines.append(line)
+                print(f"New variable added: {key}")
+
 def retained_secret(key, insecure):
     value = values.get(key, "")
     if value and value not in insecure:
@@ -109,6 +120,7 @@ updates = {
 stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 backup = path.with_name(f"plane.env.bak.plane-jp-{stamp}")
 shutil.copy2(path, backup)
+backup.chmod(0o600)
 
 written = set()
 output = []
@@ -126,6 +138,7 @@ for key, value in updates.items():
         output.append(f"{key}={value}")
 
 path.write_text("\n".join(output) + "\n", encoding="utf-8")
+path.chmod(0o600)
 print(f"Configured Plane for {base_url}")
 print(f"Backup created: {backup.name}")
 PY

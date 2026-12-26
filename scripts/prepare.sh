@@ -7,7 +7,7 @@ RUNTIME="$ROOT/runtime"
 APP_DIR="$RUNTIME/plane-app"
 BASE_URL="https://github.com/makeplane/plane/releases/download/$VERSION"
 
-if [[ "$VERSION" != "v1.4.1" ]]; then
+if [[ "$VERSION" != "v1.5.3" ]]; then
     echo "Unsupported Plane version: $VERSION" >&2
     echo "Review and add release digests before changing UPSTREAM_VERSION." >&2
     exit 1
@@ -36,13 +36,15 @@ download_verified() {
 }
 
 download_verified setup.sh "$RUNTIME/setup.sh" \
-    466b2e0d6137f72b577e10bd8af20a1f5c11268fc1294445fed7571c99d40031
+    5bb9492d885c1db049b42557caf3a01b3aad25fbc6a475beeed2b1d387809434
 download_verified docker-compose.yml "$APP_DIR/docker-compose.yaml" \
-    bcac86dbcb5f24f264bbeed638ac67e26b2d0b3e7ed3fc47af1737354aea36f1
+    866ac92af108b258d18566b544078ea1bf4a2a4a1e1444e5e9e51f5401b6d024
 
+# The template is kept next to plane.env so that new variables can be merged on upgrade.
+download_verified variables.env "$APP_DIR/variables.env" \
+    03936d14d0955629b1e6d45f44f5b7e67a06e489d212d567ba48998ba726c91f
 if [[ ! -f "$APP_DIR/plane.env" ]]; then
-    download_verified variables.env "$APP_DIR/plane.env" \
-        64db1740913f288d6c6af9f4824c020cde139591ac7dd555b02836dca86a1e06
+    (umask 077; cp "$APP_DIR/variables.env" "$APP_DIR/plane.env")
 else
     echo "preserved: runtime/plane-app/plane.env"
 fi
